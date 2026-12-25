@@ -19,10 +19,10 @@ async function checkDatabase(): Promise<HealthCheck> {
   try {
     await prisma.$queryRaw`SELECT 1`;
     return { status: "ok" };
-  } catch (error) {
+  } catch {
     return {
       status: "error",
-      detail: error instanceof Error ? error.message : "Database check failed",
+      detail: "Database check failed",
     };
   }
 }
@@ -31,10 +31,10 @@ async function checkRedis(): Promise<HealthCheck> {
   try {
     const pong = await getRedisConnection().ping();
     return { status: pong === "PONG" ? "ok" : "error", detail: pong };
-  } catch (error) {
+  } catch {
     return {
       status: "error",
-      detail: error instanceof Error ? error.message : "Redis check failed",
+      detail: "Redis check failed",
     };
   }
 }
@@ -72,10 +72,10 @@ async function checkQueue(): Promise<HealthCheck & { counts?: unknown }> {
       };
     }
     return { status: "ok", counts };
-  } catch (error) {
+  } catch {
     return {
       status: "error",
-      detail: error instanceof Error ? error.message : "Queue check failed",
+      detail: "Queue check failed",
     };
   }
 }
@@ -106,7 +106,8 @@ export async function GET() {
         database,
         redis,
         queue,
-        worker,
+        // Public page: no hostname, pid or raw error text.
+        worker: { healthy: worker.healthy, ageMs: worker.ageMs },
       },
     },
     { status: healthy ? 200 : 503 }
